@@ -1,0 +1,273 @@
+
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Mi Control de Ahorros</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:Arial,sans-serif;background:#f1f5f9;color:#1e293b}
+header{background:#0f172a;color:white;padding:25px;text-align:center}
+header h1{margin:0 0 8px}
+.container{max-width:1000px;margin:auto;padding:20px}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:15px}
+.card{background:white;padding:20px;border-radius:15px;box-shadow:0 3px 10px #0001}
+.card h3{margin-top:0}
+.amount{font-size:26px;font-weight:bold;margin:10px 0}
+.green{color:#15803d}
+.blue{color:#2563eb}
+.orange{color:#ea580c}
+input,select,button{width:100%;padding:12px;margin:7px 0;border-radius:8px;border:1px solid #cbd5e1}
+button{background:#2563eb;color:white;border:0;font-weight:bold;cursor:pointer}
+button:hover{opacity:.85}
+.section{background:white;margin-top:20px;padding:20px;border-radius:15px}
+table{width:100%;border-collapse:collapse}
+th,td{padding:10px;border-bottom:1px solid #e2e8f0;text-align:left}
+.small{font-size:13px;color:#64748b}
+.progress{height:12px;background:#e2e8f0;border-radius:10px;overflow:hidden}
+.bar{height:12px;background:#22c55e;width:0%}
+.delete{background:#dc2626;padding:6px}
+@media(max-width:600px){table{font-size:12px}}
+</style>
+</head>
+<body>
+
+<header>
+<h1>💰 MI CONTROL DE AHORROS</h1>
+<p>Mi objetivo: Prepararme para estudiar en España 🇪🇸</p>
+</header>
+
+<div class="container">
+
+<div class="cards">
+
+<div class="card">
+<h3>🇪🇸 Bolsillo 1 - España</h3>
+<div class="amount green" id="españa">S/ 0.00</div>
+<p class="small">Meta: estudios, visa y viaje</p>
+<div class="progress"><div class="bar" id="barEspaña"></div></div>
+<p id="progresoEspaña" class="small">0% de la meta</p>
+</div>
+
+<div class="card">
+<h3>🛡️ Bolsillo 2 - Emergencias</h3>
+<div class="amount blue" id="emergencias">S/ 0.00</div>
+<p class="small">Fondo para imprevistos</p>
+</div>
+
+<div class="card">
+<h3>🛒 Bolsillo 3 - Gastos</h3>
+<div class="amount orange" id="gastos">S/ 0.00</div>
+<p class="small">Saldo disponible para gastos</p>
+</div>
+
+<div class="card">
+<h3>📈 Total ahorrado</h3>
+<div class="amount" id="total">S/ 0.00</div>
+<p class="small">España + Emergencias</p>
+</div>
+
+</div>
+
+<div class="section">
+<h2>🎯 Mi meta para España</h2>
+<label>Meta de ahorro (S/)</label>
+<input type="number" id="meta" min="0" placeholder="Ejemplo: 15000">
+<button onclick="guardarMeta()">Guardar meta</button>
+</div>
+
+<div class="section">
+<h2>📝 Registrar movimiento</h2>
+
+<label>Bolsillo</label>
+<select id="bolsillo">
+<option value="españa">España</option>
+<option value="emergencias">Emergencias</option>
+<option value="gastos">Gastos personales</option>
+</select>
+
+<label>Tipo de movimiento</label>
+<select id="tipo">
+<option value="deposito">Depósito / Ingreso</option>
+<option value="retiro">Retiro / Gasto</option>
+</select>
+
+<label>Monto (S/)</label>
+<input type="number" id="monto" min="0.01" step="0.01" placeholder="Monto">
+
+<label>Descripción</label>
+<input type="text" id="descripcion" placeholder="Ejemplo: Ahorro de mi sueldo">
+
+<button onclick="registrar()">Registrar movimiento</button>
+</div>
+
+<div class="section">
+<h2>📅 Historial de movimientos</h2>
+<div style="overflow-x:auto">
+<table>
+<thead>
+<tr>
+<th>Fecha</th>
+<th>Bolsillo</th>
+<th>Movimiento</th>
+<th>Monto</th>
+<th>Descripción</th>
+<th></th>
+</tr>
+</thead>
+<tbody id="historial"></tbody>
+</table>
+</div>
+<button onclick="exportarCSV()">📥 Descargar historial CSV</button>
+<button onclick="reiniciar()" style="background:#dc2626">Borrar todos los registros</button>
+</div>
+
+<p class="small" style="text-align:center">
+Mis ahorros, mi esfuerzo y mi futuro.
+</p>
+
+</div>
+
+<script>
+let movimientos=JSON.parse(localStorage.getItem("movimientos"))||[];
+let meta=Number(localStorage.getItem("meta"))||15000;
+
+function guardar(){
+localStorage.setItem("movimientos",JSON.stringify(movimientos));
+localStorage.setItem("meta",meta);
+}
+
+function saldo(b){
+return movimientos.filter(m=>m.bolsillo===b)
+.reduce((s,m)=>s+(m.tipo==="deposito"?m.monto:-m.monto),0);
+}
+
+function dinero(n){
+return "S/ "+n.toFixed(2);
+}
+
+function actualizar(){
+let e=saldo("españa");
+let em=saldo("emergencias");
+let g=saldo("gastos");
+document.getElementById("españa").textContent=dinero(e);
+document.getElementById("emergencias").textContent=dinero(em);
+document.getElementById("gastos").textContent=dinero(g);
+document.getElementById("total").textContent=dinero(e+em);
+document.getElementById("meta").value=meta;
+
+let porcentaje=meta>0?Math.min((e/meta)*100,100):0;
+document.getElementById("barEspaña").style.width=porcentaje+"%";
+document.getElementById("progresoEspaña").textContent=porcentaje.toFixed(1)+"% de la meta";
+
+let h=document.getElementById("historial");
+h.innerHTML="";
+
+movimientos.slice().reverse().forEach((m,index)=>{
+let tr=document.createElement("tr");
+let originalIndex=movimientos.length-1-index;
+tr.innerHTML=`
+<td>${m.fecha}</td>
+<td>${m.bolsilloNombre}</td>
+<td>${m.tipoNombre}</td>
+<td>${dinero(m.monto)}</td>
+<td></td>
+<td></td>`;
+tr.children[4].textContent=m.descripcion;
+let btn=document.createElement("button");
+btn.textContent="Eliminar";
+btn.className="delete";
+btn.onclick=()=>eliminar(originalIndex);
+tr.children[5].appendChild(btn);
+h.appendChild(tr);
+});
+}
+
+function registrar(){
+let bolsillo=document.getElementById("bolsillo").value;
+let tipo=document.getElementById("tipo").value;
+let monto=Number(document.getElementById("monto").value);
+let descripcion=document.getElementById("descripcion").value.trim();
+
+if(!monto||monto<=0){
+alert("Ingresa un monto válido");
+return;
+}
+
+if(tipo==="retiro"&&monto>saldo(bolsillo)){
+alert("No tienes saldo suficiente en ese bolsillo.");
+return;
+}
+
+let nombres={españa:"España",emergencias:"Emergencias",gastos:"Gastos personales"};
+
+movimientos.push({
+fecha:new Date().toLocaleDateString("es-PE"),
+bolsillo:bolsillo,
+bolsilloNombre:nombres[bolsillo],
+tipo:tipo,
+tipoNombre:tipo==="deposito"?"Ingreso":"Gasto",
+monto:monto,
+descripcion:descripcion||"Sin descripción"
+});
+
+guardar();
+actualizar();
+document.getElementById("monto").value="";
+document.getElementById("descripcion").value="";
+}
+
+function eliminar(i){
+if(confirm("¿Eliminar este movimiento?")){
+movimientos.splice(i,1);
+guardar();
+actualizar();
+}
+}
+
+function guardarMeta(){
+let nueva=Number(document.getElementById("meta").value);
+if(nueva<=0){
+alert("Ingresa una meta válida.");
+return;
+}
+meta=nueva;
+guardar();
+actualizar();
+alert("Meta guardada");
+}
+
+function exportarCSV(){
+let filas=[["Fecha","Bolsillo","Tipo","Monto","Descripción"]];
+movimientos.forEach(m=>{
+filas.push([m.fecha,m.bolsilloNombre,m.tipoNombre,m.monto,m.descripcion]);
+});
+let csv=filas.map(f=>f.map(x=>'"'+String(x).replace(/"/g,'""')+'"').join(",")).join("\n");
+let blob=new Blob(["\uFEFF"+csv],{type:"text/csv;charset=utf-8"});
+let a=document.createElement("a");
+a.href=URL.createObjectURL(blob);
+a.download="mis_ahorros.csv";
+a.click();
+}
+
+function reiniciar(){
+if(confirm("¿Seguro que deseas borrar todos los movimientos?")){
+movimientos=[];
+guardar();
+actualizar();
+}
+}
+
+actualizar();
+</script>
+  <section style="background:white;margin-top:20px;padding:20px;border-radius:15px;text-align:center">
+<h2>📅 Mi organizador semanal</h2>
+<p>Organiza tus actividades, alarmas y tiempos.</p>
+<a href="horario.html" style="display:inline-block;background:#2563eb;color:white;padding:14px 20px;border-radius:10px;text-decoration:none;font-weight:bold">
+Abrir mi organizador
+</a>
+  </section>
+</body>
+  
+  </html>
