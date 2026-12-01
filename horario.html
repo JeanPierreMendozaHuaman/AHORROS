@@ -1,1 +1,252 @@
 
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mi Organizador Semanal</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f1f5f9;color:#1e293b;font-family:Arial,sans-serif;padding:15px}
+header{background:#173b65;color:white;padding:22px;border-radius:16px;text-align:center}
+h1{margin:0 0 8px;font-size:24px}
+.sub{margin:0;color:#dbeafe}
+.card{background:white;padding:17px;border-radius:14px;margin-top:15px;box-shadow:0 2px 8px #00000012}
+h2{font-size:19px;margin:0 0 14px}
+input,button{font-size:16px;padding:12px;border-radius:9px}
+input{width:100%;border:1px solid #cbd5e1;margin:5px 0 12px}
+button{border:0;background:#2563eb;color:white;font-weight:bold;cursor:pointer;margin:3px}
+button.sec{background:#475569}
+button.red{background:#dc2626}
+button.green{background:#15803d}
+label{font-size:14px;font-weight:bold}
+.dia{border-left:5px solid #2563eb;padding:12px;margin:10px 0;background:#f8fafc;border-radius:8px}
+.actividad{background:white;padding:12px;border:1px solid #e2e8f0;border-radius:9px;margin-top:8px}
+.hecha{opacity:.55;text-decoration:line-through}
+.hora{font-weight:bold;color:#2563eb}
+small{color:#64748b}
+.reloj{font-size:34px;font-weight:bold;text-align:center;margin:15px}
+</style>
+</head>
+<body>
+
+<header>
+<h1>📅 MI ORGANIZADOR</h1>
+<p class="sub">Organiza tu semana y cumple tus objetivos</p>
+</header>
+
+<div class="card">
+<h2>🔔 Activar alarmas</h2>
+<p>Activa el sonido para recibir avisos mientras esta página permanece abierta.</p>
+<button onclick="activarSonido()" id="sonido">Activar sonido 🔊</button>
+<p id="estadoSonido"><small>Sonido todavía no activado</small></p>
+</div>
+
+<div class="card">
+<h2>➕ Agregar actividad</h2>
+<label>Nombre de la actividad</label>
+<input id="titulo" placeholder="Ejemplo: Estudiar, trabajar, gimnasio...">
+<label>Fecha</label>
+<input type="date" id="fecha">
+<label>Hora de inicio</label>
+<input type="time" id="hora">
+<label>Descripción (opcional)</label>
+<input id="descripcion" placeholder="Detalles de la actividad">
+<button class="green" onclick="agregar()">Guardar actividad</button>
+</div>
+
+<div class="card">
+<h2>📆 Mi semana</h2>
+<label>Elegir semana desde una fecha</label>
+<input type="date" id="semana" onchange="mostrar()">
+<div id="lista"></div>
+</div>
+
+<div class="card">
+<h2>⏱️ Cronómetro</h2>
+<div class="reloj" id="cronometro">00:00:00</div>
+<button onclick="iniciarCrono()">Iniciar</button>
+<button class="sec" onclick="pausarCrono()">Pausar</button>
+<button class="red" onclick="reiniciarCrono()">Reiniciar</button>
+</div>
+
+<div class="card">
+<h2>⏳ Temporizador</h2>
+<label>Minutos</label>
+<input type="number" id="minutos" min="1" value="25">
+<div class="reloj" id="temporizador">25:00</div>
+<button onclick="iniciarTemporizador()">Iniciar</button>
+<button class="sec" onclick="pausarTemporizador()">Pausar</button>
+<button class="red" onclick="reiniciarTemporizador()">Reiniciar</button>
+</div>
+
+<div class="card">
+<h2>💾 Mis datos</h2>
+<button class="sec" onclick="exportar()">Descargar copia de actividades</button>
+<p><small>Las actividades se guardan en este navegador. Descarga una copia periódicamente.</small></p>
+</div>
+
+<script>
+let actividades=JSON.parse(localStorage.getItem("misActividades")||"[]");
+let sonidoActivo=false;
+let audio;
+let crono=0, cronoInterval=null;
+let tiempoRestante=1500, timerInterval=null;
+
+const hoy=new Date();
+document.getElementById("fecha").value=fechaLocal(hoy);
+document.getElementById("semana").value=fechaLocal(hoy);
+
+function fechaLocal(d){
+ return new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,10);
+}
+function guardar(){
+ localStorage.setItem("misActividades",JSON.stringify(actividades));
+}
+function activarSonido(){
+ try{
+  audio=new (window.AudioContext||window.webkitAudioContext)();
+  audio.resume();
+  sonidoActivo=true;
+  document.getElementById("sonido").textContent="Sonido activado ✅";
+  document.getElementById("estadoSonido").textContent="Las alarmas están activas mientras la página esté abierta.";
+  beep();
+ }catch(e){alert("No se pudo activar el sonido. Inténtalo nuevamente.");}
+}
+function beep(){
+ if(!sonidoActivo||!audio)return;
+ [0,0.35,0.7].forEach(t=>{
+  let o=audio.createOscillator(),g=audio.createGain();
+  o.connect(g);g.connect(audio.destination);
+  o.frequency.value=880;
+  g.gain.setValueAtTime(.2,audio.currentTime+t);
+  g.gain.exponentialRampToValueAtTime(.001,audio.currentTime+t+.22);
+  o.start(audio.currentTime+t);o.stop(audio.currentTime+t+.23);
+ });
+}
+function agregar(){
+ let titulo=document.getElementById("titulo").value.trim();
+ let fecha=document.getElementById("fecha").value;
+ let hora=document.getElementById("hora").value;
+ let descripcion=document.getElementById("descripcion").value.trim();
+ if(!titulo||!fecha||!hora){alert("Completa el nombre, la fecha y la hora.");return;}
+ actividades.push({id:Date.now(),titulo,fecha,hora,descripcion,hecha:false});
+ guardar();mostrar();
+ document.getElementById("titulo").value="";
+ document.getElementById("descripcion").value="";
+ alert("¡Actividad guardada!");
+}
+function mostrar(){
+ let inicio=new Date(document.getElementById("semana").value+"T12:00:00");
+ if(isNaN(inicio))return;
+ let dia=inicio.getDay();
+ inicio.setDate(inicio.getDate()-(dia===0?6:dia-1));
+ let nombres=["Lunes","Martes","Miércoles","Jueves","Viernes","Sábado","Domingo"];
+ let html="";
+ for(let i=0;i<7;i++){
+  let d=new Date(inicio);d.setDate(inicio.getDate()+i);
+  let f=fechaLocal(d);
+  let items=actividades.filter(a=>a.fecha===f).sort((a,b)=>a.hora.localeCompare(b.hora));
+  html+=`<div class="dia"><b>${nombres[i]} - ${f}</b>`;
+  if(!items.length)html+="<p><small>Sin actividades</small></p>";
+  items.forEach(a=>{
+   html+=`<div class="actividad ${a.hecha?"hecha":""}">
+   <span class="hora">${a.hora}</span> — <b>${escapar(a.titulo)}</b>
+   <p>${escapar(a.descripcion||"")}</p>
+   <button class="green" onclick="marcar(${a.id})">${a.hecha?"Desmarcar":"Marcar realizada"}</button>
+   <button class="sec" onclick="editar(${a.id})">Editar</button>
+   <button class="red" onclick="eliminar(${a.id})">Eliminar</button>
+   </div>`;
+  });
+  html+="</div>";
+ }
+ document.getElementById("lista").innerHTML=html;
+}
+function escapar(s){
+ return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+}
+function marcar(id){
+ let a=actividades.find(x=>x.id===id);a.hecha=!a.hecha;guardar();mostrar();
+}
+function eliminar(id){
+ if(confirm("¿Eliminar esta actividad?")){
+  actividades=actividades.filter(a=>a.id!==id);guardar();mostrar();
+ }
+}
+function editar(id){
+ let a=actividades.find(x=>x.id===id);
+ let t=prompt("Nombre de la actividad:",a.titulo);
+ if(t===null)return;
+ let h=prompt("Hora (HH:MM):",a.hora);
+ if(h===null)return;
+ if(!t.trim()||!/^([01]\d|2[0-3]):[0-5]\d$/.test(h)){alert("Revisa el nombre y la hora.");return;}
+ a.titulo=t.trim();a.hora=h;guardar();mostrar();
+}
+function iniciarCrono(){
+ if(cronoInterval)return;
+ let inicio=Date.now()-crono*1000;
+ cronoInterval=setInterval(()=>{
+  crono=Math.floor((Date.now()-inicio)/1000);
+  document.getElementById("cronometro").textContent=formato(crono);
+ },250);
+}
+function pausarCrono(){clearInterval(cronoInterval);cronoInterval=null;}
+function reiniciarCrono(){pausarCrono();crono=0;document.getElementById("cronometro").textContent="00:00:00";}
+function formato(s){
+ let h=Math.floor(s/3600),m=Math.floor(s%3600/60),seg=s%60;
+ return [h,m,seg].map(n=>String(n).padStart(2,"0")).join(":");
+}
+function iniciarTemporizador(){
+ if(timerInterval)return;
+ if(tiempoRestante<=0)tiempoRestante=Math.max(1,Number(document.getElementById("minutos").value)||25)*60;
+ timerInterval=setInterval(()=>{
+  tiempoRestante--;
+  actualizarTimer();
+  if(tiempoRestante<=0){
+   pausarTemporizador();
+   beep();
+   alert("¡Tiempo terminado!");
+  }
+ },1000);
+}
+function pausarTemporizador(){clearInterval(timerInterval);timerInterval=null;}
+function reiniciarTemporizador(){
+ pausarTemporizador();
+ tiempoRestante=Math.max(1,Number(document.getElementById("minutos").value)||25)*60;
+ actualizarTimer();
+}
+function actualizarTimer(){
+ let m=Math.floor(tiempoRestante/60),s=tiempoRestante%60;
+ document.getElementById("temporizador").textContent=String(m).padStart(2,"0")+":"+String(s).padStart(2,"0");
+}
+document.getElementById("minutos").addEventListener("change",reiniciarTemporizador);
+
+function exportar(){
+ let blob=new Blob([JSON.stringify(actividades,null,2)],{type:"application/json"});
+ let url=URL.createObjectURL(blob);
+ let a=document.createElement("a");a.href=url;a.download="copia-organizador.json";a.click();
+ URL.revokeObjectURL(url);
+}
+
+// Revisa las alarmas cada 5 segundos mientras la página está abierta
+let alarmasDisparadas=JSON.parse(localStorage.getItem("alarmasDisparadas")||"{}");
+function revisarAlarmas(){
+ let ahora=new Date();
+ let f=fechaLocal(ahora);
+ let h=String(ahora.getHours()).padStart(2,"0")+":"+String(ahora.getMinutes()).padStart(2,"0");
+ actividades.forEach(a=>{
+  let clave=a.id+"-"+f;
+  if(a.fecha===f&&a.hora===h&&!a.hecha&&!alarmasDisparadas[clave]){
+   alarmasDisparadas[clave]=true;
+   localStorage.setItem("alarmasDisparadas",JSON.stringify(alarmasDisparadas));
+   beep();
+   alert("⏰ ¡Es hora de tu actividad!\n"+a.titulo);
+  }
+ });
+}
+setInterval(revisarAlarmas,5000);
+mostrar();
+actualizarTimer();
+</script>
+</body>
+</html>
