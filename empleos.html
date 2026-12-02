@@ -1,0 +1,260 @@
+
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mi Dashboard de Empleos</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f1f5f9;color:#172033;font-family:Arial,sans-serif}
+header{background:linear-gradient(120deg,#102c50,#2563a5);color:white;padding:25px 16px;text-align:center}
+header h1{margin:0 0 8px}
+header p{margin:0;color:#dbeafe}
+main{max-width:1100px;margin:auto;padding:15px}
+nav{display:flex;gap:8px;overflow-x:auto;margin:10px 0 18px}
+button{border:0;border-radius:8px;padding:11px 14px;background:#2563eb;color:white;font-weight:bold;cursor:pointer}
+nav button{white-space:nowrap;background:#dbeafe;color:#17365d}
+nav button.active{background:#2563eb;color:white}
+.panel{display:none}
+.panel.active{display:block}
+.card{background:white;padding:17px;border-radius:14px;margin-bottom:15px;box-shadow:0 2px 9px #0000000c}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(155px,1fr));gap:12px}
+.metric{background:#f8fafc;border:1px solid #e2e8f0;border-radius:12px;padding:16px}
+.metric strong{display:block;font-size:27px;margin-top:9px}
+h2{font-size:19px;margin-top:0}
+label{display:block;font-size:13px;font-weight:bold;margin:12px 0 5px}
+input,select,textarea{width:100%;padding:12px;border:1px solid #cbd5e1;border-radius:8px;font-size:15px;background:white}
+textarea{min-height:65px}
+.formgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:8px}
+.full{grid-column:1/-1}
+.green{background:#15803d}
+.red{background:#dc2626}
+.gray{background:#64748b}
+.small{font-size:12px;color:#64748b}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th,td{text-align:left;padding:10px;border-bottom:1px solid #e2e8f0}
+.scroll{overflow-x:auto}
+.tag{display:inline-block;padding:5px 8px;border-radius:20px;background:#dbeafe;color:#1d4ed8;font-size:11px}
+.barline{margin:13px 0}
+.barline span{display:block;font-size:13px;margin-bottom:5px}
+.track{height:13px;background:#e2e8f0;border-radius:20px;overflow:hidden}
+.fill{height:100%;background:#2563eb;border-radius:20px}
+.item{padding:12px;border:1px solid #e2e8f0;border-radius:10px;margin:9px 0;background:#fff}
+.actions{display:flex;flex-wrap:wrap;gap:5px;margin-top:9px}
+.actions button{font-size:12px;padding:8px}
+.empty{text-align:center;color:#64748b;padding:25px}
+@media(max-width:600px){header h1{font-size:22px}.grid{grid-template-columns:repeat(2,1fr)}}
+</style>
+</head>
+<body>
+
+<header>
+<h1>💼 MI DASHBOARD DE EMPLEOS</h1>
+<p>Organiza tus postulaciones y alcanza tu próximo trabajo</p>
+</header>
+
+<main>
+<nav>
+<button class="active" onclick="tab('inicio',this)">🏠 Inicio</button>
+<button onclick="tab('registro',this)">➕ Registrar</button>
+<button onclick="tab('historial',this)">📋 Historial</button>
+<button onclick="tab('graficos',this)">📊 Gráficos</button>
+</nav>
+
+<section id="inicio" class="panel active">
+<div class="card">
+<h2>👋 Mi resumen laboral</h2>
+<div class="grid">
+<div class="metric">Total postulaciones<strong id="total">0</strong></div>
+<div class="metric">Entrevistas<strong id="entrevistas">0</strong></div>
+<div class="metric">En evaluación<strong id="evaluacion">0</strong></div>
+<div class="metric">Seleccionado<strong id="seleccionado">0</strong></div>
+<div class="metric">Rechazado<strong id="rechazado">0</strong></div>
+</div>
+</div>
+<div class="card">
+<h2>📌 Mis últimas postulaciones</h2>
+<div id="ultimas" class="empty">Todavía no tienes postulaciones registradas.</div>
+</div>
+</section>
+
+<section id="registro" class="panel">
+<div class="card">
+<h2>➕ Registrar una postulación</h2>
+<form id="formulario">
+<div class="formgrid">
+<div><label>Empresa *</label><input id="empresa" required placeholder="Nombre de la empresa"></div>
+<div><label>Puesto *</label><input id="puesto" required placeholder="Cargo al que postulas"></div>
+<div><label>Ubicación</label><input id="ubicacion" placeholder="Ej. Lima"></div>
+<div><label>Sueldo ofrecido (S/)</label><input id="sueldo" type="number" min="0" step="0.01" placeholder="Ej. 1800"></div>
+<div><label>Fecha de postulación *</label><input id="fecha" type="date" required></div>
+<div><label>Estado</label>
+<select id="estado">
+<option>Postulado</option>
+<option>En evaluación</option>
+<option>Entrevista</option>
+<option>Seleccionado</option>
+<option>Rechazado</option>
+</select></div>
+<div><label>Próximo seguimiento</label><input id="seguimiento" type="date"></div>
+<div><label>Enlace de la oferta</label><input id="enlace" type="url" placeholder="https://..."></div>
+<div class="full"><label>Comentarios</label><textarea id="comentarios" placeholder="Detalles, contacto, entrevista, etc."></textarea></div>
+</div>
+<br>
+<button type="submit" class="green" id="guardarBtn">Guardar postulación</button>
+<button type="button" class="gray" onclick="limpiar()">Limpiar</button>
+</form>
+</div>
+</section>
+
+<section id="historial" class="panel">
+<div class="card">
+<h2>📋 Historial de postulaciones</h2>
+<label>Buscar empresa o puesto</label>
+<input id="buscar" placeholder="Escribe para buscar..." oninput="mostrarHistorial()">
+<label>Filtrar por estado</label>
+<select id="filtro" onchange="mostrarHistorial()">
+<option value="">Todos los estados</option>
+<option>Postulado</option><option>En evaluación</option>
+<option>Entrevista</option><option>Seleccionado</option><option>Rechazado</option>
+</select>
+<div id="lista"></div>
+</div>
+</section>
+
+<section id="graficos" class="panel">
+<div class="card">
+<h2>📊 Resultados de mis postulaciones</h2>
+<div id="graficoEstados"></div>
+</div>
+<div class="card">
+<h2>📅 Postulaciones por mes</h2>
+<div id="graficoMeses"></div>
+</div>
+<div class="card">
+<h2>🎯 Mi tasa de entrevistas</h2>
+<strong id="tasa" style="font-size:30px">0%</strong>
+<p class="small">Entrevistas respecto al total de postulaciones.</p>
+</div>
+</section>
+
+<div class="card">
+<h2>💾 Mis datos</h2>
+<p class="small">Los registros se guardan en este navegador. Exporta una copia periódicamente para conservarlos.</p>
+<button onclick="exportar()" class="green">Descargar respaldo CSV</button>
+</div>
+
+<footer class="empty small">Mi Dashboard de Empleos · Seguimiento personal</footer>
+</main>
+
+<script>
+const KEY="mi_dashboard_empleos_v1";
+let datos=JSON.parse(localStorage.getItem(KEY)||"[]");
+let editando=null;
+const $=id=>document.getElementById(id);
+function guardarDatos(){localStorage.setItem(KEY,JSON.stringify(datos));actualizar()}
+function tab(id,boton){
+ document.querySelectorAll(".panel").forEach(p=>p.classList.remove("active"));
+ $(id).classList.add("active");
+ document.querySelectorAll("nav button").forEach(b=>b.classList.remove("active"));
+ boton.classList.add("active");
+ if(id==="graficos")graficos();
+ if(id==="historial")mostrarHistorial();
+}
+function limpiar(){
+ $("formulario").reset();editando=null;
+ $("fecha").value=new Date().toISOString().slice(0,10);
+ $("guardarBtn").textContent="Guardar postulación";
+}
+$("fecha").value=new Date().toISOString().slice(0,10);
+
+$("formulario").addEventListener("submit",e=>{
+ e.preventDefault();
+ const registro={
+ id:editando||Date.now(),
+ empresa:$("empresa").value.trim(),
+ puesto:$("puesto").value.trim(),
+ ubicacion:$("ubicacion").value,
+ sueldo:Number($("sueldo").value)||0,
+ fecha:$("fecha").value,
+ estado:$("estado").value,
+ seguimiento:$("seguimiento").value,
+ enlace:$("enlace").value,
+ comentarios:$("comentarios").value
+ };
+ if(editando){
+  datos=datos.map(x=>x.id===editando?registro:x);
+ }else{datos.push(registro)}
+ guardarDatos();limpiar();
+ alert("¡Postulación guardada correctamente!");
+ tab("historial",document.querySelectorAll("nav button")[2]);
+});
+
+function actualizar(){
+ $("total").textContent=datos.length;
+ $("entrevistas").textContent=datos.filter(x=>x.estado==="Entrevista").length;
+ $("evaluacion").textContent=datos.filter(x=>x.estado==="En evaluación").length;
+ $("seleccionado").textContent=datos.filter(x=>x.estado==="Seleccionado").length;
+ $("rechazado").textContent=datos.filter(x=>x.estado==="Rechazado").length;
+ let recientes=[...datos].sort((a,b)=>b.fecha.localeCompare(a.fecha)).slice(0,5);
+ $("ultimas").innerHTML=recientes.length?recientes.map(x=>tarjeta(x,false)).join(""):'<div class="empty">Todavía no tienes postulaciones registradas.</div>';
+}
+function tarjeta(x,acciones=true){
+ return `<div class="item"><strong>${esc(x.empresa)}</strong> · ${esc(x.puesto)}
+ <p><span class="tag">${esc(x.estado)}</span> <span class="small">${esc(x.fecha)}</span></p>
+ <div class="small">${esc(x.ubicacion||"Sin ubicación")} · ${x.sueldo?"S/ "+x.sueldo:"Sueldo no indicado"}</div>
+ ${x.seguimiento?`<p class="small">Seguimiento: ${esc(x.seguimiento)}</p>`:""}
+ ${x.comentarios?`<p>${esc(x.comentarios)}</p>`:""}
+ ${x.enlace?`<p><a href="${esc(x.enlace)}" target="_blank" rel="noopener">Ver oferta</a></p>`:""}
+ ${acciones?`<div class="actions"><button onclick="editar(${x.id})">Editar</button><button class="red" onclick="eliminar(${x.id})">Eliminar</button></div>`:""}
+ </div>`;
+}
+function esc(v){
+ return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+}
+function mostrarHistorial(){
+ let q=$("buscar").value.toLowerCase(),f=$("filtro").value;
+ let lista=datos.filter(x=>(x.empresa+" "+x.puesto).toLowerCase().includes(q)&&(!f||x.estado===f));
+ lista.sort((a,b)=>b.fecha.localeCompare(a.fecha));
+ $("lista").innerHTML=lista.length?lista.map(x=>tarjeta(x,true)).join(""):'<div class="empty">No hay postulaciones para mostrar.</div>';
+}
+function editar(id){
+ let x=datos.find(a=>a.id===id);if(!x)return;
+ editando=id;
+ ["empresa","puesto","ubicacion","sueldo","fecha","estado","seguimiento","enlace","comentarios"].forEach(k=>$(k).value=x[k]??"");
+ $("guardarBtn").textContent="Actualizar postulación";
+ tab("registro",document.querySelectorAll("nav button")[1]);
+}
+function eliminar(id){
+ if(confirm("¿Deseas eliminar esta postulación?")){
+  datos=datos.filter(x=>x.id!==id);guardarDatos();mostrarHistorial();
+ }
+}
+function graficos(){
+ let estados=["Postulado","En evaluación","Entrevista","Seleccionado","Rechazado"];
+ $("graficoEstados").innerHTML=estados.map(e=>{
+ let n=datos.filter(x=>x.estado===e).length,p=datos.length?100*n/datos.length:0;
+ return `<div class="barline"><span>${e}: ${n}</span><div class="track"><div class="fill" style="width:${p}%"></div></div></div>`;
+ }).join("");
+ let meses={};
+ datos.forEach(x=>{let m=x.fecha.slice(0,7);if(m)meses[m]=(meses[m]||0)+1});
+ let max=Math.max(1,...Object.values(meses));
+ $("graficoMeses").innerHTML=Object.keys(meses).sort().map(m=>
+ `<div class="barline"><span>${m}: ${meses[m]}</span><div class="track"><div class="fill" style="width:${100*meses[m]/max}%"></div></div></div>`
+ ).join("")||'<div class="empty">Aún no hay datos.</div>';
+ let n=datos.filter(x=>x.estado==="Entrevista"||x.estado==="Seleccionado").length;
+ $("tasa").textContent=(datos.length?Math.round(n/datos.length*100):0)+"%";
+}
+function exportar(){
+ if(!datos.length){alert("Todavía no tienes registros.");return}
+ let columnas=["Empresa","Puesto","Ubicación","Sueldo","Fecha","Estado","Seguimiento","Enlace","Comentarios"];
+ let filas=datos.map(x=>[x.empresa,x.puesto,x.ubicacion,x.sueldo,x.fecha,x.estado,x.seguimiento,x.enlace,x.comentarios]);
+ let csv=[columnas,...filas].map(r=>r.map(v=>'"'+String(v??"").replace(/"/g,'""')+'"').join(";")).join("\n");
+ let blob=new Blob(["\uFEFF"+csv],{type:"text/csv;charset=utf-8"});
+ let a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="mis_postulaciones.csv";a.click();URL.revokeObjectURL(a.href);
+}
+actualizar();
+</script>
+</body>
+</html>
